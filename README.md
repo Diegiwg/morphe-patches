@@ -29,6 +29,8 @@ https://github.com/Diegiwg/morphe-patches
 
 &nbsp;
 
+<!-- PATCHES_END -->
+
 ## 📦 Repository layout
 
 ```text
