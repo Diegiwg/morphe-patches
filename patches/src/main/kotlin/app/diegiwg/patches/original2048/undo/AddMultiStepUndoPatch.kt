@@ -100,7 +100,7 @@ val addMultiStepUndoPatch = patch(
             """
                 iget t0, p0, Lcom/androbaby/original2048/MainActivity;->L:I
                 iget-object t1, p0, Lcom/androbaby/original2048/MainActivity;->t0:Landroid/view/View;
-                if-nez t0, :is_square_board
+                if-eqz t0, :is_square_board
                 check-cast t1, Lmq;
                 iget-object t1, t1, Lmq;->w:Lkq;
                 goto :clear_undo_history
@@ -224,7 +224,7 @@ private fun addUndoEngineMethods() {
             :loop_j
             if-ge v7, v1, :next_row
             aget v8, v2, v5
-            if-nez v8, :empty_cell
+            if-eqz v8, :empty_cell
             new-instance v9, Lt20;
             invoke-direct {v9, v4, v7, v8}, Lt20;-><init>(III)V
             aput-object v9, v6, v7
@@ -251,7 +251,7 @@ private fun addUndoEngineMethods() {
         smali = """
             invoke-static { p0 }, $EXTENSION_CLASS->pop(Ljava/lang/Object;)$UNDO_SNAPSHOT_CLASS
             move-result-object v0
-            if-nez v0, :fallback
+            if-eqz v0, :fallback
             iget-object v1, p0, Lkq;->c:Lv0;
             invoke-virtual { v1 }, Lv0;->c()V
             iget-object v1, p0, Lkq;->b:Lmb2;
@@ -263,7 +263,7 @@ private fun addUndoEngineMethods() {
             iput v3, p0, Lkq;->f:I
             invoke-static { p0 }, $EXTENSION_CLASS->peek(Ljava/lang/Object;)$UNDO_SNAPSHOT_CLASS
             move-result-object v0
-            if-nez v0, :no_more
+            if-eqz v0, :no_more
             const/4 v3, 0x1
             iput-boolean v3, p0, Lkq;->g:Z
             iget-object v1, p0, Lkq;->b:Lmb2;
