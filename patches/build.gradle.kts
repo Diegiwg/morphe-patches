@@ -3,6 +3,8 @@ import com.android.tools.r8.D8
 import com.android.tools.r8.D8Command
 import com.android.tools.r8.OutputMode
 import com.android.tools.r8.utils.ArchiveResourceProvider
+import org.gradle.api.tasks.compile.JavaCompile
+import org.gradle.language.jvm.tasks.ProcessResources
 import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
 
 plugins {
@@ -10,18 +12,17 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.template"
+group = "app.diegiwg"
 
 patches {
-    // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
-        description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
-        author = "Awesome dev"
+        name = "Diegiwg Patches"
+        description = "A Morphe patch bundle for apps like 2048, YouTube, Music and Reddit."
+        source = "git@github.com:Diegiwg/morphe-patches.git"
+        author = "Diegiwg"
         contact = "na"
-        website = "na"
-        license = "GPLv3"
+        website = "https://github.com/Diegiwg/morphe-patches"
+        license = "GNU General Public License v3.0"
     }
 }
 
@@ -41,6 +42,61 @@ animalsniffer {
     // Checking only the compiled sources would miss bundled dependencies,
     // so the whole patches file is checked by checkAndroidApi below.
     sourceSets = emptyList()
+}
+
+// Compiles the 2048 extension Java sources and bundles them as a DEX file in the patches file.
+// This avoids requiring the Android Gradle plugin or an Android SDK to build the bundle.
+val compileOriginal2048Extension = tasks.register<JavaCompile>("compileOriginal2048Extension") {
+    description = "Compiles the 2048 extension Java sources."
+
+    source = fileTree(rootProject.file("extensions/original2048/src/main/java")) {
+        include("**/*.java")
+    }
+    classpath = files()
+    destinationDirectory.set(layout.buildDirectory.dir("extensions/original2048/classes"))
+    options.release.set(11)
+}
+
+val buildOriginal2048Extension = tasks.register("buildOriginal2048Extension") {
+    description = "Compiles the 2048 extension to a DEX file bundled in the patches file."
+    group = "build"
+
+    dependsOn(compileOriginal2048Extension)
+
+    val classesDir = compileOriginal2048Extension.flatMap { it.destinationDirectory }
+    val outputDir = layout.buildDirectory.dir("generated/extensions")
+
+    inputs.dir(classesDir)
+    outputs.dir(outputDir)
+
+    doLast {
+        val dexDir = layout.buildDirectory.dir("extensions/original2048/dex").get().asFile
+        dexDir.deleteRecursively()
+        dexDir.mkdirs()
+
+        val classFiles = classesDir.get().asFile.walkTopDown()
+            .filter { it.isFile && it.extension == "class" }
+            .map { it.toPath() }
+            .toList()
+
+        D8.run(
+            D8Command.builder()
+                .addProgramFiles(classFiles)
+                .setMode(CompilationMode.RELEASE)
+                .setMinApiLevel(26)
+                .setOutput(dexDir.toPath(), OutputMode.DexIndexed)
+                .build(),
+        )
+
+        val outFile = outputDir.get().asFile.resolve("extensions/original2048.mpe")
+        outFile.parentFile.mkdirs()
+        dexDir.resolve("classes.dex").copyTo(outFile, overwrite = true)
+    }
+}
+
+tasks.named<ProcessResources>("processResources") {
+    dependsOn(buildOriginal2048Extension)
+    from(layout.buildDirectory.dir("generated/extensions"))
 }
 
 tasks {
