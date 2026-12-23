@@ -17,6 +17,7 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -138,8 +139,10 @@ val addMultiStepUndoPatch = patch(
             //   kq.h = kq.j;
             //   kq.f = kq.k;
             // The helper also clears the animation in kq.c.
+            // The block starts at a branch target (the jump over the analytics call), so the new
+            // call must be placed before the branch label; otherwise the branch skips the undo.
             removeInstructions(index, 9)
-            addInstructions(
+            addInstructionsAtControlFlowLabel(
                 index,
                 "invoke-virtual { v$engineRegister }, $GAME_ENGINE_CLASS->patch_undo()V",
             )
@@ -156,9 +159,11 @@ val addMultiStepUndoPatch = patch(
 private fun addUndoEngineMethods() {
     val engine = mutableClassDefBy(GAME_ENGINE_CLASS)
 
+    // `patch_pushUndo` and `patch_undo` are public because they are called with invoke-virtual
+    // from `kq.f` and from `pm`, which the ART verifier only accepts for non-private methods.
     engine.addMethod(
         name = "patch_pushUndo",
-        accessFlags = listOf(AccessFlags.PRIVATE),
+        accessFlags = listOf(AccessFlags.PUBLIC),
         returnType = "V",
         smali = """
             iget-object v0, p0, Lkq;->b:Lmb2;
@@ -246,7 +251,7 @@ private fun addUndoEngineMethods() {
 
     engine.addMethod(
         name = "patch_undo",
-        accessFlags = listOf(AccessFlags.PRIVATE),
+        accessFlags = listOf(AccessFlags.PUBLIC),
         returnType = "V",
         smali = """
             invoke-static { p0 }, $EXTENSION_CLASS->pop(Ljava/lang/Object;)$UNDO_SNAPSHOT_CLASS
