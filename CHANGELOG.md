@@ -1,3 +1,9 @@
+## [1.0.2](https://github.com/Diegiwg/morphe-patches/compare/v1.0.1...v1.0.2) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* make undo helpers public and fix branch target of undo handler ([70caf64](https://github.com/Diegiwg/morphe-patches/commit/70caf6438c767280e23efc3931a1ab39af10bdbe))
+
 ## [1.0.2-dev.1](https://github.com/Diegiwg/morphe-patches/compare/v1.0.1...v1.0.2-dev.1) (2026-12-23)
 
 ### 🐛 Bug Fixes
